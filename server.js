@@ -10,8 +10,8 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 
 // 初始化 SQLite 数据库
-const db = new Database('database.sqlite');
-db.exec(`
+let db;
+const dbSchema = `
   CREATE TABLE IF NOT EXISTS correct_cases (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     image_base64 TEXT,
@@ -28,7 +28,16 @@ db.exec(`
     correct_answer TEXT NOT NULL,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
   );
-`);
+`;
+
+try {
+  db = new Database('database.sqlite');
+  db.exec(dbSchema);
+} catch (error) {
+  console.warn('⚠️ 无法在当前目录写入 SQLite 数据库（通常是云服务只读文件系统引起）。已自动降级为 [纯内存数据库]，历史反馈记录会在容器重启时清空。', error.message);
+  db = new Database(':memory:');
+  db.exec(dbSchema);
+}
 
 // 内存存储（不写入磁盘）
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 20 * 1024 * 1024 } });
@@ -176,8 +185,8 @@ app.get('/api/stats', (req, res) => {
   res.json({ correctCases: correct.count, errorCases: errors.count });
 });
 
-app.listen(PORT, () => {
-  console.log(\`🚀 服务已启动: http://localhost:\${PORT}\`);
+app.listen(PORT, '0.0.0.0', () => {
+  console.log(\`🚀 服务已启动: http://0.0.0.0:\${PORT}\`);
   console.log(\`📦 数据库: database.sqlite\`);
   if (!process.env.DOUBAO_API_KEY) {
     console.warn('⚠️  警告：未配置 DOUBAO_API_KEY，请复制 .env.example 为 .env 并填入 API Key');
