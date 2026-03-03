@@ -119,17 +119,6 @@ function setQuestion(text) {
 async function analyze() {
     const question = questionInput.value.trim();
 
-    // 移除图片强制校验，允许纯文本提取
-    // if (!currentImageFile) {
-    //     showToast('请先上传聊天截图哦~');
-    //     // 给上传区一个闪烁动画提示
-    //     dropZone.animate([
-    //         { borderColor: 'var(--error)' },
-    //         { borderColor: '#cbd5e1' }
-    //     ], { duration: 500 });
-    //     return;
-    // }
-
     if (!question) {
         showToast('请填写你想问什么~');
         questionInput.focus();

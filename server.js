@@ -177,8 +177,8 @@ app.get('/api/stats', (req, res) => {
 });
 
 app.listen(PORT, () => {
-  console.log(`🚀 服务已启动: http://localhost:${PORT}`);
-  console.log(`📦 数据库: database.sqlite`);
+  console.log(\`🚀 服务已启动: http://localhost:\${PORT}\`);
+  console.log(\`📦 数据库: database.sqlite\`);
   if (!process.env.DOUBAO_API_KEY) {
     console.warn('⚠️  警告：未配置 DOUBAO_API_KEY，请复制 .env.example 为 .env 并填入 API Key');
   }
