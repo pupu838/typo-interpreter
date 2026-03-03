@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>杨婷淇你在说什么 — 聊天纠错助手</title>
+  <meta name="description" content="上传聊天截图，AI 帮你分析朋友打错的字到底想说什么" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;600;700&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+  <!-- 背景装饰 -->
+  <div class="bg-blobs">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    <div class="blob blob-3"></div>
+  </div>
+
+  <div class="container">
+    <!-- Header -->
+    <header class="header">
+      <div class="logo">
+        <span class="logo-icon">🤔</span>
+        <div>
+          <h1>杨婷淇你在说什么</h1>
+          <p class="subtitle">AI 帮你读懂朋友打错的字</p>
+        </div>
+      </div>
+      <button id="settingsBtn" class="btn-icon" title="设置 API Key">⚙️</button>
+    </header>
+
+    <!-- 主卡片 -->
+    <main class="main-card">
+      <!-- 上传区域 -->
+      <section class="upload-section">
+        <div id="dropZone" class="drop-zone">
+          <input type="file" id="imageInput" accept="image/*" hidden />
+          <div class="drop-zone-content" id="dropContent">
+            <div class="drop-icon">📸</div>
+            <p class="drop-title">上传聊天截图</p>
+            <p class="drop-hint">拖拽图片到这里，或点击选择</p>
+            <button class="btn-upload" onclick="document.getElementById('imageInput').click()">选择图片</button>
+          </div>
+          <div class="image-preview-wrapper" id="previewWrapper" style="display:none">
+            <img id="previewImg" src="" alt="截图预览" />
+            <button class="btn-remove-img" id="removeImg" title="移除图片">✕</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 提问区域 -->
+      <section class="question-section">
+        <label class="section-label" for="questionInput">你想问什么？</label>
+        <div class="question-wrapper">
+          <textarea id="questionInput" placeholder="例如：他说的" 苹果"是什么意思？/ 她发的最后一句话是在说什么？" rows="3"></textarea>
+        </div>
+        <div class="quick-questions">
+          <span class="quick-label">快速提问：</span>
+          <button class="chip" onclick="setQuestion('截图里最后一条消息是什么意思？')">最后一条消息</button>
+          <button class="chip" onclick="setQuestion('他/她这句话到底想说什么？')">整体含义</button>
+          <button class="chip" onclick="setQuestion('截图里有没有打错的字，他们的意思是什么？')">查找错别字</button>
+        </div>
+      </section>
+
+      <!-- 分析按钮组合 -->
+      <div class="action-buttons">
+        <button class="btn-analyze" id="analyzeBtn" onclick="analyze()">
+          <span id="analyzeBtnText">🔍 开始分析</span>
+          <div id="analyzingSpinner" class="spinner" style="display:none"></div>
+        </button>
+        <button class="btn-reset" id="resetBtn" onclick="resetAll()">
+          🔄 再来一次
+        </button>
+      </div>
+
+      <!-- 结果区域 -->
+      <section class="result-section" id="resultSection" style="display:none">
+        <div class="result-header">
+          <span class="result-tag">AI 解析结果</span>
+          <button class="btn-copy" id="copyBtn" onclick="copyResult()" title="复制结果">📋 复制</button>
+        </div>
+        <div class="result-content" id="resultContent"></div>
+
+        <!-- 反馈区 -->
+        <div class="feedback-bar" id="feedbackBar">
+          <p class="feedback-question">这次翻译准确吗？</p>
+          <div class="feedback-actions">
+            <button class="btn-feedback correct" onclick="openFeedback('correct')">
+              ✅ 翻译对了！
+            </button>
+            <button class="btn-feedback wrong" onclick="openFeedback('wrong')">
+              ❌ 翻译错了
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 统计条 -->
+    <div class="stats-bar" id="statsBar">
+      <span>✅ 正确案例：<strong id="statCorrect">—</strong></span>
+      <span>🧠 纠错学习：<strong id="statError">—</strong></span>
+    </div>
+  </div>
+
+  <!-- 反馈弹窗 -->
+  <div class="modal-overlay" id="feedbackModal" style="display:none">
+    <div class="modal" id="feedbackModalBox">
+      <button class="modal-close" onclick="closeModal()">✕</button>
+      <div id="modalCorrectView">
+        <div class="modal-icon">🎉</div>
+        <h2>太棒了！</h2>
+        <p>已将这次对话记录为参考案例，帮助 AI 以后更准确。</p>
+        <button class="btn-primary" onclick="submitFeedback('correct')">确认保存</button>
+      </div>
+      <div id="modalWrongView" style="display:none">
+        <div class="modal-icon">📝</div>
+        <h2>告诉我正确答案</h2>
+        <p class="modal-sub">他/她实际上想说的是？</p>
+        <textarea id="correctAnswerInput" placeholder="请填写那条消息的真实含义..." rows="3"></textarea>
+        <button class="btn-primary" onclick="submitFeedback('wrong')" style="margin-top:16px">提交纠错</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 设置弹窗 -->
+  <div class="modal-overlay" id="settingsModal" style="display:none">
+    <div class="modal">
+      <button class="modal-close" onclick="closeSettings()">✕</button>
+      <div class="modal-icon">⚙️</div>
+      <h2>设置</h2>
+      <p class="modal-sub">系统的 API Key 由服务器端统一配置管理。</p>
+      <div class="setting-item">
+        <label>服务器连接状态</label>
+        <span id="serverStatus" class="status-dot"></span>
+      </div>
+      <div class="setting-item">
+        <label>数据库正确案例</label>
+        <span id="statCorrect2">—</span>
+      </div>
+      <div class="setting-item">
+        <label>数据库纠错案例</label>
+        <span id="statError2">—</span>
+      </div>
+      <button class="btn-primary" onclick="closeSettings()">关闭</button>
+    </div>
+  </div>
+
+  <!-- Toast 通知 -->
+  <div class="toast" id="toast"></div>
+
+  <script src="app.js"></script>
+</body>
+
+</html>
